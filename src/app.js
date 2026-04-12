@@ -1,8 +1,36 @@
 import express from 'express';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
+import apiRouter from './routers/index.router.js';
+import { errorMw } from './middlewares/error.mw.js';
+import { stripDangerKeys } from './middlewares/sanitize.mw.js';
+import './events/user.events.js';
 
 export const buildApp = () => {
   const app = express();
-  app.use(express.json());
-  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+  app.disable('x-powered-by');
+  app.use(helmet());
+  app.use(express.json({ limit: '1mb' }));
+  app.use(stripDangerKeys);
+
+  app.use(
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      max: 100,
+      standardHeaders: true,
+      legacyHeaders: false,
+    }),
+  );
+
+  const tightLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
+  app.use(['/api/user/login', '/api/user/register'], tightLimiter);
+
+  app.use('/static', express.static('storage'));
+  app.use('/api', apiRouter);
+
+  app.use((_req, res) => res.status(404).json({ ok: false, msg: 'not found' }));
+  app.use(errorMw);
+
   return app;
 };
