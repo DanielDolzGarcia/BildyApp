@@ -20,7 +20,7 @@ export const UserService = {
     const refreshToken = makeRefresh(u);
     u.sessionToken = refreshToken;
     await u.save();
-    bus.emit('user.created', { email, code, id: u._id });
+    bus.emit('user:registered', { email, code, id: u._id });
     return { accessToken: makeAccess(u), refreshToken, user: u.toSafe() };
   },
 
@@ -47,7 +47,7 @@ export const UserService = {
     u.state = 'active';
     u.confirmCode = undefined;
     await u.save();
-    bus.emit('user.confirmed', { email: u.email, id: u._id });
+    bus.emit('user:verified', { email: u.email, id: u._id });
     return u.toSafe();
   },
 
@@ -147,7 +147,7 @@ export const UserService = {
     } else {
       await User.deleteOne({ _id: u._id });
     }
-    bus.emit('user.removed', { id: u._id, soft });
+    bus.emit('user:deleted', { id: u._id, soft });
     return soft;
   },
 
@@ -162,7 +162,7 @@ export const UserService = {
       company: byUser.company,
       confirmCode: sixDigits(),
     });
-    bus.emit('user.invited', { email, tmp, by: byUser._id });
+    bus.emit('user:invited', { email, tmp, by: byUser._id });
     return { user: guest.toSafe(), tmp };
   },
 
