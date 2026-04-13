@@ -1,74 +1,112 @@
-import Joi from 'joi';
+import { z } from 'zod';
 
-const password = Joi.string()
-  .min(8)
-  .max(64)
-  .pattern(/[A-Z]/, 'uppercase')
-  .pattern(/[a-z]/, 'lowercase')
-  .pattern(/[0-9]/, 'digit')
-  .required();
+const email = z.string().email('email invalido').toLowerCase().trim();
 
-const email = Joi.string().email().lowercase().trim().required();
-const cif = Joi.string().pattern(/^[A-HJNPQRSUVW][0-9]{7}[0-9A-J]$/i).required();
-const nif = Joi.string().pattern(/^[0-9]{8}[A-Z]$/i).required();
+const password = z
+  .string()
+  .min(8, 'minimo 8')
+  .max(64, 'maximo 64')
+  .regex(/[A-Z]/, 'falta mayuscula')
+  .regex(/[a-z]/, 'falta minuscula')
+  .regex(/[0-9]/, 'falta digito');
+
+const cif = z
+  .string()
+  .regex(/^[A-HJNPQRSUVW][0-9]{7}[0-9A-J]$/i, 'cif invalido')
+  .transform((v) => v.toUpperCase());
+
+const nif = z
+  .string()
+  .regex(/^[0-9]{8}[A-Z]$/i, 'nif invalido')
+  .transform((v) => v.toUpperCase());
+
+const addressShape = {
+  street: z.string().default(''),
+  number: z.coerce.number().int().min(0).default(0),
+  postal: z.string().default(''),
+  city: z.string().default(''),
+  province: z.string().default(''),
+};
+
+const businessBody = z.object({
+  type: z.literal('business'),
+  name: z.string().min(2, 'nombre corto').trim(),
+  cif,
+  ...addressShape,
+});
+
+const freelanceBody = z.object({
+  type: z.literal('freelance'),
+  ...addressShape,
+});
 
 export const V = {
-  register: { body: Joi.object({ email, password }) },
-  login: { body: Joi.object({ email, password: Joi.string().required() }) },
+  register: {
+    body: z.object({ email, password }),
+  },
+
+  login: {
+    body: z.object({ email, password: z.string().min(1, 'password vacia') }),
+  },
+
   confirm: {
-    body: Joi.object({
-      code: Joi.string().length(6).pattern(/^[0-9]+$/).required(),
+    body: z.object({
+      code: z
+        .string()
+        .length(6, 'codigo de 6 digitos')
+        .regex(/^[0-9]+$/, 'solo numeros'),
     }),
   },
+
   onboarding: {
-    body: Joi.object({
-      name: Joi.string().min(2).required(),
-      lastName: Joi.string().min(2).required(),
-      nif,
-    }).custom((v, h) =>
-      v.name === v.lastName ? h.error('any.invalid') : v,
-    ),
+    body: z
+      .object({
+        name: z.string().min(2, 'nombre corto').trim(),
+        lastName: z.string().min(2, 'apellidos cortos').trim(),
+        nif,
+      })
+      .refine((d) => d.name !== d.lastName, {
+        message: 'nombre y apellido no pueden ser iguales',
+        path: ['lastName'],
+      }),
   },
+
+  // discriminated union: business vs freelance
   company: {
-    body: Joi.alternatives().try(
-      Joi.object({
-        type: Joi.string().valid('business').required(),
-        name: Joi.string().min(2).required(),
-        cif,
-        street: Joi.string().allow('').default(''),
-        number: Joi.number().integer().min(0).default(0),
-        postal: Joi.string().allow('').default(''),
-        city: Joi.string().allow('').default(''),
-        province: Joi.string().allow('').default(''),
-      }),
-      Joi.object({
-        type: Joi.string().valid('freelance').required(),
-        street: Joi.string().allow('').default(''),
-        number: Joi.number().integer().min(0).default(0),
-        postal: Joi.string().allow('').default(''),
-        city: Joi.string().allow('').default(''),
-        province: Joi.string().allow('').default(''),
-      }),
-    ),
+    body: z.discriminatedUnion('type', [businessBody, freelanceBody]),
   },
-  refresh: { body: Joi.object({ refreshToken: Joi.string().required() }) },
-  invite: { body: Joi.object({ email }) },
+
+  refresh: {
+    body: z.object({ refreshToken: z.string().min(1) }),
+  },
+
+  invite: {
+    body: z.object({ email }),
+  },
+
   remove: {
-    query: Joi.object({
-      soft: Joi.string().valid('true', 'false').default('true'),
+    query: z.object({
+      soft: z
+        .enum(['true', 'false'])
+        .default('true')
+        .transform((v) => v === 'true'),
     }),
   },
+
   changePass: {
-    body: Joi.object({
-      currentPassword: Joi.string().required(),
-      newPassword: password,
-      confirmPassword: Joi.string().required(),
-    })
-      .custom((v, h) =>
-        v.newPassword !== v.confirmPassword ? h.error('any.invalid') : v,
-      )
-      .custom((v, h) =>
-        v.currentPassword === v.newPassword ? h.error('any.invalid') : v,
-      ),
+    body: z
+      .object({
+        currentPassword: z.string().min(1, 'falta password actual'),
+        newPassword: password,
+        confirmPassword: z.string(),
+      })
+      .refine((d) => d.newPassword === d.confirmPassword, {
+        message: 'no coinciden',
+        path: ['confirmPassword'],
+      })
+      .refine((d) => d.currentPassword !== d.newPassword, {
+        message: 'tiene que ser distinta a la actual',
+        path: ['newPassword'],
+      }),
   },
 };
