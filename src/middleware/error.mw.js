@@ -1,4 +1,4 @@
-import { HttpError } from '../helpers/httpError.js';
+import { HttpError } from '../utils/httpError.js';
 
 export const errorMw = (err, _req, res, _next) => {
   if (err instanceof HttpError) {

@@ -1,9 +1,9 @@
 import { randomInt, randomBytes } from 'node:crypto';
 import User from '../models/user.model.js';
 import Company from '../models/company.model.js';
-import { hashPassword, matchPassword } from '../helpers/password.helper.js';
-import { makeAccess, makeRefresh, readRefresh } from '../helpers/jwt.helper.js';
-import { HttpError } from '../helpers/httpError.js';
+import { hashPassword, matchPassword } from '../utils/password.helper.js';
+import { makeAccess, makeRefresh, readRefresh } from '../utils/jwt.helper.js';
+import { HttpError } from '../utils/httpError.js';
 import { bus } from '../events/bus.js';
 
 const sixDigits = () => String(randomInt(0, 1_000_000)).padStart(6, '0');

@@ -1,6 +1,6 @@
-import { readAccess } from '../helpers/jwt.helper.js';
+import { readAccess } from '../utils/jwt.helper.js';
 import User from '../models/user.model.js';
-import { HttpError } from '../helpers/httpError.js';
+import { HttpError } from '../utils/httpError.js';
 
 export const authMw = async (req, _res, next) => {
   try {

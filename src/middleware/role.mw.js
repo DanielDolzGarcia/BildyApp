@@ -1,4 +1,4 @@
-import { HttpError } from '../helpers/httpError.js';
+import { HttpError } from '../utils/httpError.js';
 
 export const requireRole = (...allowed) => (req, _res, next) => {
   if (!req.user) return next(new HttpError(401, 'sin auth'));

@@ -1,5 +1,5 @@
 import { buildApp } from './app.js';
-import { connectMongo } from './config/mongo.js';
+import { connectMongo } from './config/db.js';
 
 const port = process.env.PORT || 3000;
 

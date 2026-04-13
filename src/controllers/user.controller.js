@@ -1,4 +1,4 @@
-import { asyncHandler } from '../helpers/httpError.js';
+import { asyncHandler } from '../utils/httpError.js';
 import { UserService } from '../services/user.service.js';
 
 export const register = asyncHandler(async (req, res) => {
