@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import * as C from '../controllers/user.controller.js';
-import { authMw } from '../middleware/auth.mw.js';
-import { requireRole } from '../middleware/role.mw.js';
-import { validate } from '../middleware/validate.mw.js';
-import { uploader } from '../middleware/upload.mw.js';
-import { V } from '../schemas/user.validator.js';
+import { authMw } from '../middleware/auth.middleware.js';
+import { requireRole } from '../middleware/role.middleware.js';
+import { validate } from '../middleware/validate.middleware.js';
+import { uploader } from '../middleware/upload.middleware.js';
+import { V } from '../schemas/user.schema.js';
 
 const r = Router();
 

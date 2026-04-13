@@ -1,9 +1,9 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
-import apiRouter from './routes/index.router.js';
-import { errorMw } from './middleware/error.mw.js';
-import { stripDangerKeys } from './middleware/sanitize.mw.js';
+import apiRouter from './routes/index.routes.js';
+import { errorMw } from './middleware/error.middleware.js';
+import { stripDangerKeys } from './middleware/sanitize.middleware.js';
 import './events/user.events.js';
 
 export const buildApp = () => {
