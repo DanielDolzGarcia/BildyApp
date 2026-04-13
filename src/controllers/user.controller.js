@@ -42,7 +42,8 @@ export const logout = asyncHandler(async (req, res) => {
 });
 
 export const remove = asyncHandler(async (req, res) => {
-  const soft = (req.qv?.soft ?? 'true') === 'true';
+  // zod ya nos lo transforma a boolean
+  const soft = req.qv?.soft ?? true;
   await UserService.drop(req.user._id, soft);
   res.json({ ok: true, soft });
 });
