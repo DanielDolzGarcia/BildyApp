@@ -1,0 +1,78 @@
+@host = http://localhost:3000
+@at = ACCESS
+@rt = REFRESH
+
+### register
+POST {{host}}/api/user/register
+Content-Type: application/json
+
+{ "email": "a@b.test", "password": "Password123" }
+
+### login
+POST {{host}}/api/user/login
+Content-Type: application/json
+
+{ "email": "a@b.test", "password": "Password123" }
+
+### confirm
+PUT {{host}}/api/user/validation
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "code": "123456" }
+
+### onboarding
+PUT {{host}}/api/user/register
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "name": "Ana", "lastName": "Garcia", "nif": "12345678Z" }
+
+### company business
+PATCH {{host}}/api/user/company
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "type":"business","name":"X SL","cif":"B12345678","street":"x","number":1,"postal":"1","city":"x","province":"x" }
+
+### company freelance
+PATCH {{host}}/api/user/company
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "type":"freelance","street":"x","number":1,"postal":"1","city":"x","province":"x" }
+
+### me
+GET {{host}}/api/user
+Authorization: Bearer {{at}}
+
+### refresh
+POST {{host}}/api/user/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{rt}}" }
+
+### logout
+POST {{host}}/api/user/logout
+Authorization: Bearer {{at}}
+
+### delete soft
+DELETE {{host}}/api/user?soft=true
+Authorization: Bearer {{at}}
+
+### invite
+POST {{host}}/api/user/invite
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "email": "x@y.test" }
+
+### change password
+PATCH {{host}}/api/user/password
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "currentPassword":"Password123","newPassword":"NewPass456","confirmPassword":"NewPass456" }
+
+### health
+GET {{host}}/api/health
