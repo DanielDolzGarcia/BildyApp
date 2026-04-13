@@ -25,14 +25,24 @@ const schema = new Schema(
     removed: { type: Boolean, default: false },
     removedAt: { type: Date, default: null },
   },
-  { timestamps: true, versionKey: false },
+  {
+    timestamps: true,
+    versionKey: false,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  },
 );
+
+// lo pide el enunciado: virtual fullName = name + lastName
+schema.virtual('fullName').get(function () {
+  return `${this.name} ${this.lastName}`.trim();
+});
 
 schema.index({ company: 1 });
 schema.index({ role: 1, state: 1 });
 
 schema.methods.toSafe = function () {
-  const o = this.toObject();
+  const o = this.toObject({ virtuals: true });
   delete o.password;
   delete o.confirmCode;
   delete o.sessionToken;
