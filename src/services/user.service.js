@@ -3,14 +3,14 @@ import User from '../models/user.model.js';
 import Company from '../models/company.model.js';
 import { hashPassword, matchPassword } from '../utils/password.helper.js';
 import { makeAccess, makeRefresh, readRefresh } from '../utils/jwt.helper.js';
-import { HttpError } from '../utils/httpError.js';
+import { AppError } from '../utils/AppError.js';
 import { bus } from '../events/bus.js';
 
 const sixDigits = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 export const UserService = {
   async signUp({ email, password }) {
-    if (await User.findOne({ email })) throw new HttpError(409, 'email ya existe');
+    if (await User.findOne({ email })) throw new AppError(409, 'email ya existe');
     const code = sixDigits();
     const u = await User.create({
       email,
@@ -26,8 +26,8 @@ export const UserService = {
 
   async signIn({ email, password }) {
     const u = await User.findOne({ email, removed: false }).select('+password');
-    if (!u) throw new HttpError(401, 'credenciales');
-    if (!(await matchPassword(password, u.password))) throw new HttpError(401, 'credenciales');
+    if (!u) throw new AppError(401, 'credenciales');
+    if (!(await matchPassword(password, u.password))) throw new AppError(401, 'credenciales');
     const refreshToken = makeRefresh(u);
     u.sessionToken = refreshToken;
     await u.save();
@@ -36,13 +36,13 @@ export const UserService = {
 
   async confirmCode(userId, code) {
     const u = await User.findById(userId).select('+confirmCode +triesLeft');
-    if (!u) throw new HttpError(404, 'no existe');
-    if (u.state === 'active') throw new HttpError(400, 'ya confirmado');
-    if (u.triesLeft <= 0) throw new HttpError(403, 'sin intentos');
+    if (!u) throw new AppError(404, 'no existe');
+    if (u.state === 'active') throw new AppError(400, 'ya confirmado');
+    if (u.triesLeft <= 0) throw new AppError(403, 'sin intentos');
     if (u.confirmCode !== code) {
       u.triesLeft -= 1;
       await u.save();
-      throw new HttpError(400, `codigo erroneo, quedan ${u.triesLeft}`);
+      throw new AppError(400, `codigo erroneo, quedan ${u.triesLeft}`);
     }
     u.state = 'active';
     u.confirmCode = undefined;
@@ -53,7 +53,7 @@ export const UserService = {
 
   async fillProfile(userId, { name, lastName, nif }) {
     const u = await User.findById(userId);
-    if (!u) throw new HttpError(404, 'no existe');
+    if (!u) throw new AppError(404, 'no existe');
     Object.assign(u, { name, lastName, nif });
     await u.save();
     return u.toSafe();
@@ -61,10 +61,10 @@ export const UserService = {
 
   async assignCompany(userId, body) {
     const u = await User.findById(userId);
-    if (!u) throw new HttpError(404, 'no existe');
+    if (!u) throw new AppError(404, 'no existe');
 
     if (body.type === 'freelance') {
-      if (!u.nif || !u.name) throw new HttpError(400, 'completar perfil primero');
+      if (!u.nif || !u.name) throw new AppError(400, 'completar perfil primero');
       const c = await Company.create({
         owner: u._id,
         name: `${u.name} ${u.lastName}`.trim(),
@@ -97,11 +97,11 @@ export const UserService = {
   },
 
   async setLogo(userId, file) {
-    if (!file) throw new HttpError(400, 'sin archivo');
+    if (!file) throw new AppError(400, 'sin archivo');
     const u = await User.findById(userId);
-    if (!u.company) throw new HttpError(400, 'sin empresa');
+    if (!u.company) throw new AppError(400, 'sin empresa');
     const c = await Company.findById(u.company);
-    if (!c) throw new HttpError(404, 'empresa no encontrada');
+    if (!c) throw new AppError(404, 'empresa no encontrada');
     c.logoUrl = `/static/${file.filename}`;
     await c.save();
     return c;
@@ -109,7 +109,7 @@ export const UserService = {
 
   async profile(userId) {
     const u = await User.findById(userId).populate('company');
-    if (!u) throw new HttpError(404, 'no existe');
+    if (!u) throw new AppError(404, 'no existe');
     return u;
   },
 
@@ -118,11 +118,11 @@ export const UserService = {
     try {
       payload = readRefresh(refreshToken);
     } catch {
-      throw new HttpError(401, 'refresh invalido');
+      throw new AppError(401, 'refresh invalido');
     }
     const u = await User.findById(payload.sub).select('+sessionToken');
-    if (!u || u.removed) throw new HttpError(401, 'no existe');
-    if (u.sessionToken !== refreshToken) throw new HttpError(401, 'token revocado');
+    if (!u || u.removed) throw new AppError(401, 'no existe');
+    if (u.sessionToken !== refreshToken) throw new AppError(401, 'token revocado');
     const newRefresh = makeRefresh(u);
     u.sessionToken = newRefresh;
     await u.save();
@@ -131,14 +131,14 @@ export const UserService = {
 
   async signOut(userId) {
     const u = await User.findById(userId).select('+sessionToken');
-    if (!u) throw new HttpError(404, 'no existe');
+    if (!u) throw new AppError(404, 'no existe');
     u.sessionToken = null;
     await u.save();
   },
 
   async drop(userId, soft) {
     const u = await User.findById(userId);
-    if (!u) throw new HttpError(404, 'no existe');
+    if (!u) throw new AppError(404, 'no existe');
     if (soft) {
       u.removed = true;
       u.removedAt = new Date();
@@ -152,8 +152,8 @@ export const UserService = {
   },
 
   async invite(byUser, email) {
-    if (!byUser.company) throw new HttpError(400, 'sin empresa para invitar');
-    if (await User.findOne({ email })) throw new HttpError(409, 'email ya existe');
+    if (!byUser.company) throw new AppError(400, 'sin empresa para invitar');
+    if (await User.findOne({ email })) throw new AppError(409, 'email ya existe');
     const tmp = randomBytes(6).toString('hex') + 'A1';
     const guest = await User.create({
       email,
@@ -168,8 +168,8 @@ export const UserService = {
 
   async changePassword(userId, current, next) {
     const u = await User.findById(userId).select('+password');
-    if (!u) throw new HttpError(404, 'no existe');
-    if (!(await matchPassword(current, u.password))) throw new HttpError(400, 'pass actual incorrecta');
+    if (!u) throw new AppError(404, 'no existe');
+    if (!(await matchPassword(current, u.password))) throw new AppError(400, 'pass actual incorrecta');
     u.password = await hashPassword(next);
     await u.save();
   },

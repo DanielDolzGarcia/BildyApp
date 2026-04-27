@@ -1,7 +1,7 @@
-import { HttpError } from '../utils/httpError.js';
+import { AppError } from '../utils/AppError.js';
 
 export const errorMw = (err, _req, res, _next) => {
-  if (err instanceof HttpError) {
+  if (err instanceof AppError) {
     return res.status(err.status).json({ ok: false, msg: err.message, info: err.info });
   }
   if (err.code === 11000) {

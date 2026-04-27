@@ -1,4 +1,5 @@
-export class HttpError extends Error {
+// 4xx con info opcional. el middleware de errores la formatea
+export class AppError extends Error {
   constructor(status, msg, info) {
     super(msg);
     this.status = status;
