@@ -1,6 +1,7 @@
 import { AppError } from '../utils/AppError.js';
+import { notify5xx } from '../services/slack.service.js';
 
-export const errorMw = (err, _req, res, _next) => {
+export const errorMw = (err, req, res, _next) => {
   if (err instanceof AppError) {
     return res.status(err.status).json({ ok: false, msg: err.message, info: err.info });
   }
@@ -14,5 +15,7 @@ export const errorMw = (err, _req, res, _next) => {
     return res.status(400).json({ ok: false, msg: err.message });
   }
   console.error('unhandled', err);
+  // 5xx -> notificar a slack
+  notify5xx(req, err);
   res.status(500).json({ ok: false, msg: 'fallo del server' });
 };
