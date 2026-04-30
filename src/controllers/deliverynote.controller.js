@@ -1,6 +1,7 @@
 import { asyncHandler, AppError } from '../utils/AppError.js';
 import { DeliveryNoteService } from '../services/deliverynote.service.js';
-import { uploadSignature } from '../services/storage.service.js';
+import { uploadSignature, uploadPdf } from '../services/storage.service.js';
+import { buildDeliveryNotePdf } from '../services/pdf.service.js';
 
 export const create = asyncHandler(async (req, res) => {
   const dn = await DeliveryNoteService.create(req.user, req.body);
@@ -23,14 +24,26 @@ export const remove = asyncHandler(async (req, res) => {
 export const sign = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, 'falta imagen de firma');
   const up = await uploadSignature(req.file.buffer);
-  const dn = await DeliveryNoteService.sign(req.user, req.params.id, {
+  let dn = await DeliveryNoteService.sign(req.user, req.params.id, {
     signatureUrl: up.secure_url,
   });
+  // generamos el pdf y lo subimos a la nube tambien
+  dn = await DeliveryNoteService.byId(req.user, dn._id);
+  const buf = await buildDeliveryNotePdf(dn);
+  const pdfRes = await uploadPdf(buf, `albaran_${dn._id}.pdf`);
+  await DeliveryNoteService.setPdfUrl(dn._id, pdfRes.secure_url);
+  dn.pdfUrl = pdfRes.secure_url;
   res.json(dn);
 });
 
 export const pdf = asyncHandler(async (req, res) => {
   const dn = await DeliveryNoteService.byId(req.user, req.params.id);
-  // de momento devolvemos el json para no romper hasta que llegue pdfkit
-  res.json({ note: dn, pdf: dn.pdfUrl ?? null });
+  // si ya esta subido a la nube, redirigimos
+  if (dn.signed && dn.pdfUrl && /^https?:/.test(dn.pdfUrl)) {
+    return res.redirect(dn.pdfUrl);
+  }
+  const buf = await buildDeliveryNotePdf(dn);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `inline; filename=albaran_${dn._id}.pdf`);
+  res.send(buf);
 });
