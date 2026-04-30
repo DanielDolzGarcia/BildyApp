@@ -1,5 +1,6 @@
 import { asyncHandler, AppError } from '../utils/AppError.js';
 import { DeliveryNoteService } from '../services/deliverynote.service.js';
+import { uploadSignature } from '../services/storage.service.js';
 
 export const create = asyncHandler(async (req, res) => {
   const dn = await DeliveryNoteService.create(req.user, req.body);
@@ -19,12 +20,11 @@ export const remove = asyncHandler(async (req, res) => {
   res.json({ ok: true });
 });
 
-// firma y pdf se rellenan en commits siguientes con storage + pdf
 export const sign = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, 'falta imagen de firma');
-  const url = `/static/${req.file.filename}`;
+  const up = await uploadSignature(req.file.buffer);
   const dn = await DeliveryNoteService.sign(req.user, req.params.id, {
-    signatureUrl: url,
+    signatureUrl: up.secure_url,
   });
   res.json(dn);
 });
