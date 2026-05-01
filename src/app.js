@@ -1,9 +1,11 @@
 import express from 'express';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
+import swaggerUi from 'swagger-ui-express';
 import apiRouter from './routes/index.routes.js';
 import { errorMw } from './middleware/error.middleware.js';
 import { stripDangerKeys } from './middleware/sanitize.middleware.js';
+import swaggerSpec from './config/swagger.js';
 import './events/user.events.js';
 
 export const buildApp = () => {
@@ -27,6 +29,7 @@ export const buildApp = () => {
   app.use(['/api/user/login', '/api/user/register'], tightLimiter);
 
   app.use('/static', express.static('storage'));
+  app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   app.use('/api', apiRouter);
 
   app.use((_req, res) => res.status(404).json({ ok: false, msg: 'not found' }));
