@@ -35,44 +35,87 @@ Content-Type: application/json
 
 { "type":"business","name":"X SL","cif":"B12345678","street":"x","number":1,"postal":"1","city":"x","province":"x" }
 
-### company freelance
-PATCH {{host}}/api/user/company
-Authorization: Bearer {{at}}
-Content-Type: application/json
-
-{ "type":"freelance","street":"x","number":1,"postal":"1","city":"x","province":"x" }
-
 ### me
 GET {{host}}/api/user
 Authorization: Bearer {{at}}
 
-### refresh
-POST {{host}}/api/user/refresh
-Content-Type: application/json
-
-{ "refreshToken": "{{rt}}" }
-
-### logout
-POST {{host}}/api/user/logout
-Authorization: Bearer {{at}}
-
-### delete soft
-DELETE {{host}}/api/user?soft=true
-Authorization: Bearer {{at}}
-
-### invite
-POST {{host}}/api/user/invite
-Authorization: Bearer {{at}}
-Content-Type: application/json
-
-{ "email": "x@y.test" }
-
-### change password
-PATCH {{host}}/api/user/password
-Authorization: Bearer {{at}}
-Content-Type: application/json
-
-{ "currentPassword":"Password123","newPassword":"NewPass456","confirmPassword":"NewPass456" }
-
 ### health
 GET {{host}}/api/health
+
+### --- clientes ---
+
+### crear cliente
+POST {{host}}/api/client
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "name":"Constructora Garcia","cif":"B12345678","email":"c@g.test","phone":"600","address":{"street":"a","number":"1","postal":"1","city":"x","province":"x"} }
+
+### listar clientes
+GET {{host}}/api/client?page=1&limit=10&name=Garc
+Authorization: Bearer {{at}}
+
+### obtener cliente
+GET {{host}}/api/client/:id
+Authorization: Bearer {{at}}
+
+### archivar (soft)
+DELETE {{host}}/api/client/:id?soft=true
+Authorization: Bearer {{at}}
+
+### archivados
+GET {{host}}/api/client/archived
+Authorization: Bearer {{at}}
+
+### restaurar
+PATCH {{host}}/api/client/:id/restore
+Authorization: Bearer {{at}}
+
+### --- proyectos ---
+
+### crear proyecto
+POST {{host}}/api/project
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "name":"Reforma","projectCode":"P-001","client":":clientId" }
+
+### listar proyectos
+GET {{host}}/api/project?client=:clientId&active=true
+Authorization: Bearer {{at}}
+
+### --- albaranes ---
+
+### crear albaran de horas
+POST {{host}}/api/deliverynote
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "project":":projectId","format":"hours","hours":8,"description":"montaje" }
+
+### crear albaran de material
+POST {{host}}/api/deliverynote
+Authorization: Bearer {{at}}
+Content-Type: application/json
+
+{ "project":":projectId","format":"material","material":"cemento","quantity":5,"unit":"sacos" }
+
+### listar albaranes
+GET {{host}}/api/deliverynote?from=2026-01-01&to=2026-12-31&signed=false
+Authorization: Bearer {{at}}
+
+### obtener albaran
+GET {{host}}/api/deliverynote/:id
+Authorization: Bearer {{at}}
+
+### pdf
+GET {{host}}/api/deliverynote/pdf/:id
+Authorization: Bearer {{at}}
+
+### firmar (multipart con campo signature)
+PATCH {{host}}/api/deliverynote/:id/sign
+Authorization: Bearer {{at}}
+
+### borrar (solo si no firmado)
+DELETE {{host}}/api/deliverynote/:id
+Authorization: Bearer {{at}}
