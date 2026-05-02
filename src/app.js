@@ -16,17 +16,19 @@ export const buildApp = () => {
   app.use(express.json({ limit: '1mb' }));
   app.use(stripDangerKeys);
 
-  app.use(
-    rateLimit({
-      windowMs: 15 * 60 * 1000,
-      max: 100,
-      standardHeaders: true,
-      legacyHeaders: false,
-    }),
-  );
-
-  const tightLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
-  app.use(['/api/user/login', '/api/user/register'], tightLimiter);
+  // en tests no usamos rate limit, satura el supertest
+  if (process.env.NODE_ENV !== 'test') {
+    app.use(
+      rateLimit({
+        windowMs: 15 * 60 * 1000,
+        max: 100,
+        standardHeaders: true,
+        legacyHeaders: false,
+      }),
+    );
+    const tightLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10 });
+    app.use(['/api/user/login', '/api/user/register'], tightLimiter);
+  }
 
   app.use('/static', express.static('storage'));
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
