@@ -36,19 +36,22 @@ export const newAdmin = async () => {
     .set('Authorization', `Bearer ${token}`)
     .send({ name: 'Ana', lastName: 'Garcia', nif: '12345678Z' });
 
-  await request(a)
+  // cif valido: letra + 7 digitos + control. usamos B + 7 random + 0
+  const cif = `B${Math.floor(1_000_000 + Math.random() * 8_999_999)}0`;
+  const r = await request(a)
     .patch('/api/user/company')
     .set('Authorization', `Bearer ${token}`)
     .send({
       type: 'business',
       name: `Empresa ${rand()}`,
-      cif: `B${Math.floor(10_000_000 + Math.random() * 89_999_999)}A`,
+      cif,
       street: 'a',
-      number: '1',
+      number: 1,
       postal: '1',
       city: 'x',
       province: 'x',
     });
+  if (r.status >= 400) throw new Error('newAdmin company KO: ' + JSON.stringify(r.body));
 
   return { token, email };
 };
