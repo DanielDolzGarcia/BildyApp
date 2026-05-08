@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import * as C from '../controllers/deliverynote.controller.js';
 import { authMw } from '../middleware/auth.middleware.js';
+import { tenantMw } from '../middleware/tenant.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { memUploader } from '../middleware/upload.middleware.js';
 import { VDeliveryNote } from '../schemas/deliverynote.schema.js';
 
 const r = Router();
 
-r.use(authMw);
+r.use(authMw, tenantMw);
 
 /**
  * @openapi

@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import * as C from '../controllers/project.controller.js';
 import { authMw } from '../middleware/auth.middleware.js';
+import { tenantMw } from '../middleware/tenant.middleware.js';
 import { validate } from '../middleware/validate.middleware.js';
 import { VProject } from '../schemas/project.schema.js';
 
 const r = Router();
 
-r.use(authMw);
+r.use(authMw, tenantMw);
 
 /**
  * @openapi
