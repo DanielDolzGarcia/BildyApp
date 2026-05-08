@@ -1,11 +1,7 @@
 import Client from '../models/client.model.js';
 import { AppError } from '../utils/AppError.js';
+import { ensureCompany } from '../utils/tenant.js';
 import { bus } from '../events/bus.js';
-
-const ensureCompany = (user) => {
-  if (!user.company) throw new AppError(400, 'sin empresa');
-  return user.company;
-};
 
 export const ClientService = {
   async create(user, data) {
