@@ -23,6 +23,10 @@ export const remove = asyncHandler(async (req, res) => {
 
 export const sign = asyncHandler(async (req, res) => {
   if (!req.file) throw new AppError(400, 'falta imagen de firma');
+  // pre-check: si no existe o no es de tu empresa, ni gastamos cloudinary
+  const pre = await DeliveryNoteService.byId(req.user, req.params.id);
+  if (pre.signed) throw new AppError(409, 'ya firmado');
+
   const up = await uploadSignature(req.file.buffer);
   let dn = await DeliveryNoteService.sign(req.user, req.params.id, {
     signatureUrl: up.secure_url,
